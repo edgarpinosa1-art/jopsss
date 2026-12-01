@@ -1,0 +1,6 @@
+{
+  "name": "AmpWave",
+  "description": "Offline high-resolution music player with AudioTrack gain boost beyond system volume, custom 10-band equalizer, gapless playback, and crossfade.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
