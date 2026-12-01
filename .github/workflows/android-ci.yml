@@ -31,8 +31,14 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Android SDK & accept licenses
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)
+          if [ -n "$SDKMANAGER" ]; then
+            set +o pipefail
+            yes | "$SDKMANAGER" --licenses > /dev/null
+          fi
 
       - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
@@ -108,8 +114,14 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Android SDK & accept licenses
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)
+          if [ -n "$SDKMANAGER" ]; then
+            set +o pipefail
+            yes | "$SDKMANAGER" --licenses > /dev/null
+          fi
 
       - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
@@ -123,21 +135,24 @@ jobs:
           path: release-artifacts/
 
       - name: Build signed Release AAB & APK (when signing secrets are configured)
-        if: env.HAS_SIGNING_SECRETS == 'true'
         env:
-          HAS_SIGNING_SECRETS: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > my-upload-key.jks
-          if [ -x ./gradlew ]; then
-            ./gradlew :app:assembleRelease :app:bundleRelease --stacktrace
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > my-upload-key.jks
+            if [ -x ./gradlew ]; then
+              ./gradlew :app:assembleRelease :app:bundleRelease --stacktrace
+            else
+              gradle :app:assembleRelease :app:bundleRelease --stacktrace
+            fi
+            cp app/build/outputs/apk/release/*.apk release-artifacts/ || true
+            cp app/build/outputs/bundle/release/*.aab release-artifacts/ || true
           else
-            gradle :app:assembleRelease :app:bundleRelease --stacktrace
+            echo "Signing secrets not configured; skipping signed release build."
           fi
-          cp app/build/outputs/apk/release/*.apk release-artifacts/ || true
-          cp app/build/outputs/bundle/release/*.aab release-artifacts/ || true
 
       - name: Upload Release artifacts
         uses: actions/upload-artifact@v4

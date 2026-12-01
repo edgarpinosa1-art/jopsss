@@ -163,9 +163,19 @@ fun AmpWaveRootScreen(viewModel: MainViewModel) {
         }
     }
 
+    var audioPermissionPermanentlyDenied by rememberSaveable { mutableStateOf(false) }
+
     val audioPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
+        if (granted) {
+            audioPermissionPermanentlyDenied = false
+        } else {
+            val activity = context as? android.app.Activity
+            val showRationale = activity != null &&
+                androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, audioPermission)
+            audioPermissionPermanentlyDenied = !showRationale
+        }
         viewModel.onAudioPermissionResult(granted)
     }
 
@@ -346,6 +356,12 @@ fun AmpWaveRootScreen(viewModel: MainViewModel) {
                                         onRequestAutoScan = {
                                             if (hasAudioPermission) {
                                                 viewModel.scanDeviceAudioLibrary(showFeedback = true)
+                                            } else if (audioPermissionPermanentlyDenied) {
+                                                val settingsIntent = Intent(
+                                                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                                    Uri.fromParts("package", context.packageName, null)
+                                                )
+                                                context.startActivity(settingsIntent)
                                             } else {
                                                 audioPermissionLauncher.launch(audioPermission)
                                             }

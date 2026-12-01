@@ -107,9 +107,11 @@ class PlaybackService : Service() {
             isActive = true
         }
 
-        registerReceiver(
+        androidx.core.content.ContextCompat.registerReceiver(
+            this,
             noisyReceiver,
-            IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+            IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
         )
 
         serviceScope.launch {
